@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>資安競賽學習</title>
+<style>
+:root{color-scheme:light dark;--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--ok:#4ade80;--bad:#f87171;--border:#334155}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--text);line-height:1.65}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:8px 0}h2{font-size:1.15rem;margin:20px 0 8px}h3{font-size:1rem;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0}
+.muted{color:var(--muted);font-size:.9rem}.tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:0 10px;font-size:.8rem;color:var(--accent);margin-right:6px}
+pre{background:#020617;border:1px solid var(--border);border-radius:8px;padding:12px;overflow-x:auto;font-size:.85rem;white-space:pre-wrap;word-break:break-word}
+button{background:var(--accent);color:#082f49;border:0;border-radius:8px;padding:10px 18px;font-size:1rem;font-weight:600;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+input[type=password]{width:100%;padding:12px;font-size:1rem;border-radius:8px;border:1px solid var(--border);background:#020617;color:var(--text);margin:10px 0}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+nav button{background:transparent;color:var(--muted);border:1px solid var(--border);font-weight:500;padding:8px 14px}
+nav button.active{color:var(--accent);border-color:var(--accent)}
+label.choice{display:block;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:8px 0;cursor:pointer}
+label.choice.correct{border-color:var(--ok)}label.choice.wrong{border-color:var(--bad)}
+.explain{font-size:.92rem;margin:6px 0 14px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.stats{display:flex;gap:16px;flex-wrap:wrap}.stats b{font-size:1.25rem;color:var(--accent)}
+.lesson-link{display:block;width:100%;text-align:left;background:var(--card);color:var(--text);border:1px solid var(--border);margin:8px 0;font-weight:500}
+a{color:var(--accent)}ul{padding-left:1.2em}
+</style>
+</head>
+<body>
+<main>
+<h1>🛡️ 資安競賽學習</h1>
+<div id="setup" class="card" hidden>
+<h2>首次設定：設定你的固定密碼</h2>
+<p>這組密碼之後每天解鎖課程都用同一組，不會每日更換。密碼只在你的瀏覽器使用、不會傳送到任何伺服器，也不要把密碼貼到聊天裡。</p>
+<p class="muted">請設定一組你記得住、夠強的密碼並存進密碼管理器。忘記密碼將無法解密課程。</p>
+<input type="password" id="setup-pw" placeholder="設定密碼（至少 12 字元）" autocomplete="new-password">
+<input type="password" id="setup-pw2" placeholder="再次輸入密碼確認" autocomplete="new-password">
+<button id="setup-btn">產生設定碼</button>
+<p id="setupmsg" class="muted"></p>
+<div id="setup-result" hidden>
+<p>設定碼已產生（內容是公鑰與加密後的私鑰，可以公開）。請複製整段，貼回 Muse 聊天，我會據此加密課程並啟用每日更新：</p>
+<textarea id="setup-code" readonly rows="6" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:#020617;color:var(--text);font-size:.8rem"></textarea>
+<button id="copy-code" class="secondary">複製設定碼</button>
+</div>
+</div>
+<div id="lock" class="card" hidden>
+<p>課程內容已加密。輸入你的固定密碼解鎖（密碼只在你的瀏覽器使用，不會傳送到任何伺服器）。</p>
+<input type="password" id="pw" placeholder="輸入密碼" autocomplete="current-password">
+<button id="unlock">解鎖</button>
+<p id="lockmsg" class="muted"></p>
+</div>
+<div id="app" hidden>
+<div class="card stats" id="stats"></div>
+<nav>
+<button data-tab="today" class="active">今日課程</button>
+<button data-tab="history">歷史課程</button>
+<button data-tab="map">課程地圖</button>
+<button data-tab="wrong">錯題複習</button>
+</nav>
+<section id="view"></section>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let config,indexData,privKey,curriculum=null;const lessonCache={};
+const store={get(){try{return JSON.parse(localStorage.getItem('ctf-progress')||'{}')}catch{return{}}},set(v){localStorage.setItem('ctf-progress',JSON.stringify(v))}};
+
+async function fetchJson(p){const r=await fetch(p,{cache:'no-store'});if(!r.ok)throw new Error(p+' '+r.status);return r.json()}
+async function decryptPayload(payload){
+  const epk=await crypto.subtle.importKey('jwk',payload.epk,{name:'ECDH',namedCurve:'P-256'},false,[]);
+  const shared=await crypto.subtle.deriveBits({name:'ECDH',public:epk},privKey,256);
+  const hkdf=await crypto.subtle.importKey('raw',shared,'HKDF',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:b64d(payload.salt),info:new TextEncoder().encode('ctf-learning-v1')},hkdf,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(payload.iv)},key,b64d(payload.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function unlock(){
+  const pw=$('#pw').value;$('#lockmsg').textContent='解密中…';
+  try{
+    config=await fetchJson('config.json');indexData=await fetchJson('index.json');
+    const w=config.wrappedPrivateKey;
+    const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+    const wrapKey=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(w.salt),iterations:w.iterations,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    const pkcs8=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(w.iv)},wrapKey,b64d(w.ct));
+    privKey=await crypto.subtle.importKey('pkcs8',pkcs8,{name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
+    curriculum=await decryptPayload(await fetchJson('data/curriculum.json'));
+    $('#lock').hidden=true;$('#app').hidden=false;renderStats();showTab('today');
+  }catch(e){$('#lockmsg').textContent='密碼錯誤或資料載入失敗，請再試一次。';}
+}
+$('#unlock').onclick=unlock;
+$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
+const b64e=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+async function init(){
+  try{const r=await fetch('config.json',{cache:'no-store'});if(!r.ok)throw 0;await r.json();$('#lock').hidden=false;}
+  catch{$('#setup').hidden=false;}
+}
+init();
+$('#setup-btn').onclick=async()=>{
+  const pw=$('#setup-pw').value,pw2=$('#setup-pw2').value,msg=$('#setupmsg');
+  if(pw.length<12){msg.textContent='密碼至少 12 字元。';return}
+  if(pw!==pw2){msg.textContent='兩次輸入的密碼不一致。';return}
+  msg.textContent='產生金鑰中…';
+  try{
+    const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+    const publicKeyJwk=await crypto.subtle.exportKey('jwk',kp.publicKey);
+    const pkcs8=await crypto.subtle.exportKey('pkcs8',kp.privateKey);
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=600000;
+    const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+    const wrapKey=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt']);
+    const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},wrapKey,pkcs8);
+    const setup={v:1,publicKeyJwk,wrappedPrivateKey:{salt:b64e(salt),iv:b64e(iv),iterations,ct:b64e(ct)}};
+    $('#setup-code').value='CTF-LEARNING-SETUP:'+b64e(new TextEncoder().encode(JSON.stringify(setup)));
+    $('#setup-result').hidden=false;msg.textContent='完成。請複製設定碼貼回 Muse 聊天（不要貼密碼）。';
+  }catch(e){msg.textContent='產生失敗，請換一個瀏覽器再試。';}
+};
+$('#copy-code').onclick=async()=>{try{await navigator.clipboard.writeText($('#setup-code').value);$('#setupmsg').textContent='已複製設定碼。';}catch{$('#setup-code').select();document.execCommand('copy');}};
+
+function renderStats(){
+  const p=store.get();const attempts=Object.values(p.attempts||{});
+  const total=attempts.reduce((a,x)=>a+x.total,0),correct=attempts.reduce((a,x)=>a+x.score,0);
+  const days=new Set(attempts.map(x=>x.date));let streak=0;const d=new Date();
+  const fmt=x=>x.toISOString().slice(0,10);
+  if(!days.has(fmt(d)))d.setDate(d.getDate()-1);
+  while(days.has(fmt(d))){streak++;d.setDate(d.getDate()-1)}
+  $('#stats').innerHTML=`<span>連續 <b>${streak}</b> 天</span><span>答對率 <b>${total?Math.round(correct/total*100)+'%':'—'}</b>（${correct}/${total}）</span><span>已完成 <b>${attempts.length}</b> 課</span><span>課程總數 <b>${indexData.lessons.length}</b> / 55</span>`;
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function showTab(tab){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  if(tab==='today'){const latest=[...indexData.lessons].sort((a,b)=>b.date.localeCompare(a.date))[0];renderLesson(latest)}
+  else if(tab==='history')renderHistory();
+  else if(tab==='map')renderMap();
+  else renderWrong();
+}
+async function loadLesson(meta){
+  if(!lessonCache[meta.id])lessonCache[meta.id]=await decryptPayload(await fetchJson(meta.file));
+  return lessonCache[meta.id];
+}
+async function renderLesson(meta){
+  const view=$('#view');view.innerHTML='<p class="muted">載入課程中…</p>';
+  const L=await loadLesson(meta);const c=L.content;const p=store.get();const prev=(p.attempts||{})[L.id];
+  let h=`<div class="card"><span class="tag">${esc(L.track)}</span><span class="tag">${esc(L.date)}</span><span class="tag">約 ${L.minutes} 分鐘</span>
+  <h2>${esc(L.title)}</h2><h3>學習目標</h3><ul>${c.objectives.map(o=>`<li>${esc(o)}</li>`).join('')}</ul></div>`;
+  for(const s of c.sections)h+=`<div class="card"><h3>${esc(s.heading)}</h3><p>${esc(s.body)}</p>${s.code?`<pre>${esc(s.code)}</pre>`:''}</div>`;
+  h+=`<div class="card"><h3>關鍵術語</h3><ul>${c.keyTerms.map(t=>`<li><b>${esc(t.term)}</b>：${esc(t.def)}</li>`).join('')}</ul>
+  <h3>競賽題型</h3><p>${esc(c.ctfNote)}</p><h3>職涯用途</h3><p>${esc(c.jobNote)}</p>
+  <h3>實作：${esc(c.lab.title)}</h3><ol>${c.lab.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+  <h3>延伸閱讀</h3><ul>${L.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>（${esc(s.source)}）</li>`).join('')}</ul></div>`;
+  h+=`<div class="card"><h2>練習題（${L.questions.length} 題）</h2><div id="quiz">`;
+  L.questions.forEach((q,i)=>{
+    h+=`<div class="q" data-i="${i}"><h3>第 ${i+1} 題<span class="tag">${esc(q.skill)}</span></h3><p>${esc(q.prompt)}</p>${q.code?`<pre>${esc(q.code)}</pre>`:''}`;
+    q.choices.forEach((ch,j)=>{h+=`<label class="choice"><input type="radio" name="q${i}" value="${j}" ${prev&&prev.answers[i]===j?'checked':''}> ${'ABCD'[j]}. ${esc(ch)}</label>`});
+    h+=`<div class="explain" hidden></div></div>`;
+  });
+  h+=`</div><button id="submit">交卷批改</button> <span id="score" class="muted">${prev?`上次成績：${prev.score}/${prev.total}`:''}</span></div>`;
+  view.innerHTML=h;window.scrollTo(0,0);
+  $('#submit').onclick=()=>{
+    const answers=L.questions.map((q,i)=>{const el=document.querySelector(`input[name=q${i}]:checked`);return el?Number(el.value):-1});
+    if(answers.includes(-1)){$('#score').textContent='還有題目未作答。';return}
+    let score=0;
+    L.questions.forEach((q,i)=>{
+      const ok=answers[i]===q.answer;if(ok)score++;
+      const qEl=document.querySelector(`.q[data-i="${i}"]`);
+      qEl.querySelectorAll('label.choice').forEach((lab,j)=>{lab.classList.toggle('correct',j===q.answer);lab.classList.toggle('wrong',j===answers[i]&&!ok)});
+      const ex=qEl.querySelector('.explain');ex.hidden=false;
+      ex.innerHTML=`<span class="${ok?'ok':'bad'}">${ok?'答對':'答錯，正確答案是 '+'ABCD'[q.answer]}</span> ${esc(q.explanation||'')}`;
+    });
+    const prog=store.get();prog.attempts=prog.attempts||{};
+    prog.attempts[L.id]={answers,score,total:L.questions.length,date:new Date().toISOString().slice(0,10),lessonDate:L.date,title:L.title};
+    store.set(prog);$('#score').textContent=`成績：${score}/${L.questions.length}`;renderStats();
+  };
+}
+function renderHistory(){
+  const p=store.get();const list=[...indexData.lessons].sort((a,b)=>b.date.localeCompare(a.date));
+  $('#view').innerHTML='<h2>歷史課程</h2>'+list.map(m=>{const a=(p.attempts||{})[m.id];
+    return `<button class="lesson-link" data-id="${m.id}">${esc(m.date)}｜${esc(m.title)}<span class="muted">（${esc(m.track)}${a?`，成績 ${a.score}/${a.total}`:'，未作答'}）</span></button>`}).join('');
+  document.querySelectorAll('.lesson-link').forEach(b=>b.onclick=()=>renderLesson(indexData.lessons.find(m=>String(m.id)===b.dataset.id)));
+}
+function renderMap(){
+  const done=new Set(indexData.lessons.map(m=>m.topicId));
+  $('#view').innerHTML='<h2>課程地圖（55 課）</h2>'+curriculum.map((c,i)=>
+    `<div class="card"><span class="tag">${i+1}</span><span class="tag">${esc(c.track)}</span><span class="tag">難度 ${c.difficulty}</span><span class="tag">${c.minutes} 分鐘</span>
+    <b>${esc(c.title)}</b> ${done.has(c.id)?'<span class="ok">已上架</span>':'<span class="muted">未上架</span>'}<div class="muted">${esc(c.job)}</div></div>`).join('');
+}
+async function renderWrong(){
+  const p=store.get();const wrong=[];
+  for(const meta of indexData.lessons){const a=(p.attempts||{})[meta.id];if(!a)continue;
+    const L=await loadLesson(meta);
+    L.questions.forEach((q,i)=>{if(a.answers[i]!==q.answer)wrong.push({meta,q,yours:a.answers[i]})});}
+  $('#view').innerHTML='<h2>錯題複習</h2>'+(wrong.length?wrong.map(w=>
+    `<div class="card"><span class="tag">${esc(w.meta.date)}</span><span class="tag">${esc(w.q.skill)}</span><p>${esc(w.q.prompt)}</p>${w.q.code?`<pre>${esc(w.q.code)}</pre>`:''}
+    <p class="bad">你的答案：${'ABCD'[w.yours]}. ${esc(w.q.choices[w.yours])}</p>
+    <p class="ok">正確答案：${'ABCD'[w.q.answer]}. ${esc(w.q.choices[w.q.answer])}</p><p>${esc(w.q.explanation||'')}</p></div>`).join('')
+    :'<p class="muted">目前沒有錯題。</p>');
+}
+</script>
+</body>
+</html>
