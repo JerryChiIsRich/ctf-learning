@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "publicKeyJwk": {
+    "crv": "P-256",
+    "ext": true,
+    "key_ops": [],
+    "kty": "EC",
+    "x": "Ykeiwv_W8jnBjef5ats-0ftfsygp746fFvDAStIuyaE",
+    "y": "nGLlxyjqETiGtOte6U22jzWG5TeXd4zb0trkDrsTS3Q"
+  },
+  "wrappedPrivateKey": {
+    "salt": "g2O+j4yeHFqw3SyGsd2Kug==",
+    "iv": "GsRPoxPo6/1ORMvt",
+    "iterations": 600000,
+    "ct": "cYGYEas8tob9JGAGYwhlAK4eDS83e6w6B/cPTZ/QxlLG82KptZZs0l/Z9aCY84ywd+w4KEvBnjoyaKvjwIiV0ZMwNcaNZr88HTxrhSM0YQ1955xKu4JHGDs+wFy0e/JQJeXsVWDZrGD7HZeO5eaPJA23L5PVI9I4CQqZ97/94S7SoYdGs4WA1n/CWpjTUABFhH6D+xidbxclNA=="
+  }
+}

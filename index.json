@@ -1,0 +1,20 @@
+{
+  "lessons": [
+    {
+      "id": 1,
+      "date": "2026-12-19",
+      "title": "Linux 檔案、權限與常用指令：先看見檔案，再讀懂它",
+      "topicId": "linux-basics",
+      "track": "基礎技能",
+      "file": "data/lesson-2026-12-19.json"
+    },
+    {
+      "id": 2,
+      "date": "2026-12-20",
+      "title": "編碼辨識：Base64、Hex、URL、ROT13｜多層還原與 SOC 判讀",
+      "topicId": "encoding",
+      "track": "基礎技能",
+      "file": "data/lesson-2026-12-20.json"
+    }
+  ]
+}
