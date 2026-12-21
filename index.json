@@ -15,6 +15,14 @@
       "topicId": "encoding",
       "track": "基礎技能",
       "file": "data/lesson-2026-12-20.json"
+    },
+    {
+      "id": 3,
+      "date": "2026-12-21",
+      "title": "HTTP 基礎：方法、狀態碼、Header、Cookie",
+      "topicId": "http-basics",
+      "track": "基礎技能",
+      "file": "data/lesson-2026-12-21.json"
     }
   ]
 }
