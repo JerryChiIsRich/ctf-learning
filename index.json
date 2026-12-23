@@ -31,6 +31,14 @@
       "topicId": "sqli-1",
       "track": "Web",
       "file": "data/lesson-2026-12-22.json"
+    },
+    {
+      "id": 5,
+      "date": "2026-12-23",
+      "title": "古典密碼與 XOR：從頻率洩漏到單一位元組窮舉",
+      "topicId": "caesar-xor",
+      "track": "Crypto",
+      "file": "data/lesson-2026-12-23.json"
     }
   ]
 }
