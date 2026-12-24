@@ -39,6 +39,14 @@
       "topicId": "caesar-xor",
       "track": "Crypto",
       "file": "data/lesson-2026-12-23.json"
+    },
+    {
+      "id": 6,
+      "date": "2026-12-24",
+      "title": "檔案鑑識入門：Magic Bytes 與 strings",
+      "topicId": "file-forensics-1",
+      "track": "Forensics",
+      "file": "data/lesson-2026-12-24.json"
     }
   ]
 }
