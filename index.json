@@ -47,6 +47,14 @@
       "topicId": "file-forensics-1",
       "track": "Forensics",
       "file": "data/lesson-2026-12-24.json"
+    },
+    {
+      "id": 7,
+      "date": "2026-12-25",
+      "title": "TCP/IP、Port 與服務辨識：從三方交握讀懂 Nmap",
+      "topicId": "network-ports",
+      "track": "基礎技能",
+      "file": "data/lesson-2026-12-25.json"
     }
   ]
 }
