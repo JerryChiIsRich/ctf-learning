@@ -55,6 +55,14 @@
       "topicId": "network-ports",
       "track": "基礎技能",
       "file": "data/lesson-2026-12-25.json"
+    },
+    {
+      "id": 8,
+      "date": "2026-12-26",
+      "title": "XSS 跨站腳本入門：三型、輸出編碼與 CSP",
+      "topicId": "xss-1",
+      "track": "Web",
+      "file": "data/lesson-2026-12-26.json"
     }
   ]
 }
