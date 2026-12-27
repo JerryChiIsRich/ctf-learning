@@ -63,6 +63,14 @@
       "topicId": "xss-1",
       "track": "Web",
       "file": "data/lesson-2026-12-26.json"
+    },
+    {
+      "id": 9,
+      "date": "2026-12-27",
+      "title": "Hash 函數與密碼儲存：快雜湊為何守不住密碼",
+      "topicId": "hash-basics",
+      "track": "Crypto",
+      "file": "data/lesson-2026-12-27.json"
     }
   ]
 }
