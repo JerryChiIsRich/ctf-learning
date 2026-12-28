@@ -71,6 +71,14 @@
       "topicId": "hash-basics",
       "track": "Crypto",
       "file": "data/lesson-2026-12-27.json"
+    },
+    {
+      "id": 10,
+      "date": "2026-12-28",
+      "title": "逆向入門：從 strings 到執行流程",
+      "topicId": "reverse-1",
+      "track": "Reverse",
+      "file": "data/lesson-2026-12-28.json"
     }
   ]
 }
