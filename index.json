@@ -79,6 +79,14 @@
       "topicId": "reverse-1",
       "track": "Reverse",
       "file": "data/lesson-2026-12-28.json"
+    },
+    {
+      "id": 11,
+      "date": "2026-12-29",
+      "title": "OSINT 公開情報蒐集：從搜尋運算子、EXIF 到證據鏈",
+      "topicId": "osint-1",
+      "track": "Misc",
+      "file": "data/lesson-2026-12-29.json"
     }
   ]
 }
