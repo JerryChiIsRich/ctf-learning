@@ -87,6 +87,14 @@
       "topicId": "osint-1",
       "track": "Misc",
       "file": "data/lesson-2026-12-29.json"
+    },
+    {
+      "id": 12,
+      "date": "2026-12-30",
+      "title": "DNS 原理與常見攻擊面：從解析流程到隧道與快取投毒",
+      "topicId": "dns",
+      "track": "基礎技能",
+      "file": "data/lesson-2026-12-30.json"
     }
   ]
 }
