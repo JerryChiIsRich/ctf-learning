@@ -95,6 +95,14 @@
       "topicId": "dns",
       "track": "基礎技能",
       "file": "data/lesson-2026-12-30.json"
+    },
+    {
+      "id": 13,
+      "date": "2026-12-31",
+      "title": "Path Traversal 與 LFI：從 ../ 目錄穿越到路徑正規化防禦",
+      "topicId": "path-traversal",
+      "track": "Web",
+      "file": "data/lesson-2026-12-31.json"
     }
   ]
 }
