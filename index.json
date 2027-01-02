@@ -111,6 +111,14 @@
       "topicId": "rsa-1",
       "track": "Crypto",
       "file": "data/lesson-2027-01-01.json"
+    },
+    {
+      "id": 15,
+      "date": "2027-01-02",
+      "title": "隱寫術 Steganography：從 LSB 到尾端附加的鑑識分流",
+      "topicId": "stego-1",
+      "track": "Forensics",
+      "file": "data/lesson-2027-01-02.json"
     }
   ]
 }
